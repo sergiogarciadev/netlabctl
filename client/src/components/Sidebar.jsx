@@ -1,11 +1,16 @@
 import {
   Activity,
   AlertTriangle,
+  ArrowDown,
+  ArrowUp,
   Check,
+  ChevronDown,
+  ChevronUp,
   Cpu,
   Edit2,
   FileCode,
   HardDrive,
+  Layers,
   Play,
   Power,
   Radio,
@@ -21,6 +26,7 @@ import { useEffect, useMemo, useState } from "react";
 
 export function Sidebar({
   selectedNode,
+  selectedZone,
   onClose,
   templates,
   nodes = [],
@@ -34,6 +40,9 @@ export function Sidebar({
   onResetNode,
   onStopNode,
   onRecreateNodeDisk,
+  onUpdateZone,
+  onDeleteZone,
+  onReorderZone,
 }) {
   const [isEditingName, setIsEditingName] = useState(false);
   const [name, setName] = useState("");
@@ -192,6 +201,252 @@ export function Sidebar({
     }
     setActiveTzspPortId(null);
   };
+
+  if (selectedZone && !selectedNode) {
+    const presetColors = [
+      { name: "Blue", hex: "#3b82f6" },
+      { name: "Green", hex: "#10b981" },
+      { name: "Amber", hex: "#f59e0b" },
+      { name: "Red", hex: "#ef4444" },
+      { name: "Purple", hex: "#8b5cf6" },
+      { name: "Cyan", hex: "#06b6d4" },
+      { name: "Pink", hex: "#ec4899" },
+      { name: "Gray", hex: "#64748b" },
+    ];
+
+    const currentOpacity = selectedZone.opacity ?? 0.15;
+    const opacityPct = Math.round(currentOpacity * 100);
+
+    return (
+      <div className="sidebar open">
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: "16px",
+            paddingBottom: "12px",
+            borderBottom: "1px solid var(--border-color)",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <Layers size={20} style={{ color: selectedZone.color || "#3b82f6" }} />
+            <h3
+              style={{ fontSize: "1.05rem", fontWeight: 700, margin: 0, color: "var(--text-main)" }}
+            >
+              Zone Properties
+            </h3>
+          </div>
+          <button type="button" className="btn-icon" onClick={onClose} title="Close Properties">
+            <X size={18} />
+          </button>
+        </div>
+
+        <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+          {/* Zone Title */}
+          <div>
+            <label
+              style={{
+                fontSize: "0.8rem",
+                fontWeight: 600,
+                color: "var(--text-muted)",
+                display: "block",
+                marginBottom: "6px",
+              }}
+            >
+              Zone Title:
+            </label>
+            <input
+              type="text"
+              value={selectedZone.title || ""}
+              onChange={(e) => onUpdateZone?.({ ...selectedZone, title: e.target.value })}
+              placeholder="e.g. DMZ Zone, VLAN 10"
+              style={{
+                width: "100%",
+                background: "var(--bg-dark)",
+                border: "1px solid var(--border-color)",
+                color: "var(--text-main)",
+                borderRadius: "6px",
+                padding: "8px 10px",
+                fontSize: "0.85rem",
+                fontWeight: 600,
+              }}
+            />
+          </div>
+
+          {/* Color Selector */}
+          <div>
+            <label
+              style={{
+                fontSize: "0.8rem",
+                fontWeight: 600,
+                color: "var(--text-muted)",
+                display: "block",
+                marginBottom: "6px",
+              }}
+            >
+              Fill Color:
+            </label>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "8px" }}>
+              {presetColors.map((c) => (
+                <button
+                  key={c.hex}
+                  type="button"
+                  onClick={() => onUpdateZone?.({ ...selectedZone, color: c.hex })}
+                  style={{
+                    width: "28px",
+                    height: "28px",
+                    borderRadius: "6px",
+                    background: c.hex,
+                    border:
+                      selectedZone.color === c.hex ? "2px solid #ffffff" : "1px solid transparent",
+                    cursor: "pointer",
+                    boxShadow:
+                      selectedZone.color === c.hex ? "0 0 0 2px var(--accent-primary)" : "none",
+                  }}
+                  title={c.name}
+                />
+              ))}
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <input
+                type="color"
+                value={selectedZone.color || "#3b82f6"}
+                onChange={(e) => onUpdateZone?.({ ...selectedZone, color: e.target.value })}
+                style={{
+                  width: "36px",
+                  height: "28px",
+                  border: "none",
+                  borderRadius: "4px",
+                  cursor: "pointer",
+                  background: "none",
+                }}
+              />
+              <span
+                style={{
+                  fontSize: "0.75rem",
+                  fontFamily: "var(--font-mono)",
+                  color: "var(--text-muted)",
+                }}
+              >
+                {selectedZone.color || "#3b82f6"}
+              </span>
+            </div>
+          </div>
+
+          {/* Opacity Slider */}
+          <div>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                marginBottom: "6px",
+              }}
+            >
+              <label style={{ fontSize: "0.8rem", fontWeight: 600, color: "var(--text-muted)" }}>
+                Fill Opacity:
+              </label>
+              <span
+                style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--accent-primary)" }}
+              >
+                {opacityPct}%
+              </span>
+            </div>
+            <input
+              type="range"
+              min="0.05"
+              max="0.6"
+              step="0.05"
+              value={currentOpacity}
+              onChange={(e) =>
+                onUpdateZone?.({ ...selectedZone, opacity: parseFloat(e.target.value) })
+              }
+              style={{ width: "100%", cursor: "pointer" }}
+            />
+          </div>
+
+          {/* Z-Index Controls */}
+          <div style={{ borderTop: "1px dashed var(--border-color)", paddingTop: "12px" }}>
+            <label
+              style={{
+                fontSize: "0.8rem",
+                fontWeight: 600,
+                color: "var(--text-muted)",
+                display: "block",
+                marginBottom: "8px",
+              }}
+            >
+              Layer Ordering (Z-Index):
+            </label>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px" }}>
+              <button
+                type="button"
+                className="btn"
+                style={{ padding: "6px", fontSize: "0.75rem", justifyContent: "center" }}
+                onClick={() => onReorderZone?.(selectedZone.id, "front")}
+                title="Bring zone above all other overlapping zones"
+              >
+                <ArrowUp size={13} /> Bring to Front
+              </button>
+              <button
+                type="button"
+                className="btn"
+                style={{ padding: "6px", fontSize: "0.75rem", justifyContent: "center" }}
+                onClick={() => onReorderZone?.(selectedZone.id, "back")}
+                title="Send zone behind all other overlapping zones"
+              >
+                <ArrowDown size={13} /> Send to Back
+              </button>
+              <button
+                type="button"
+                className="btn"
+                style={{ padding: "6px", fontSize: "0.75rem", justifyContent: "center" }}
+                onClick={() => onReorderZone?.(selectedZone.id, "up")}
+                title="Move zone one step forward"
+              >
+                <ChevronUp size={13} /> Move Forward
+              </button>
+              <button
+                type="button"
+                className="btn"
+                style={{ padding: "6px", fontSize: "0.75rem", justifyContent: "center" }}
+                onClick={() => onReorderZone?.(selectedZone.id, "down")}
+                title="Move zone one step backward"
+              >
+                <ChevronDown size={13} /> Move Backward
+              </button>
+            </div>
+          </div>
+
+          {/* Delete Button */}
+          <div
+            style={{
+              borderTop: "1px dashed var(--border-color)",
+              paddingTop: "14px",
+              marginTop: "8px",
+            }}
+          >
+            <button
+              type="button"
+              className="btn btn-danger"
+              style={{
+                width: "100%",
+                justifyContent: "center",
+                padding: "8px",
+                fontSize: "0.8rem",
+              }}
+              onClick={() => onDeleteZone?.(selectedZone.id)}
+            >
+              <Trash2 size={15} /> Delete Zone
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!selectedNode) return null;
 
   return (
     <div className={`sidebar ${selectedNode ? "open" : ""}`}>

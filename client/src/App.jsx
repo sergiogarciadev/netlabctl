@@ -37,6 +37,7 @@ export function App() {
     wires: [],
   });
   const [selectedNode, setSelectedNode] = useState(null);
+  const [selectedZone, setSelectedZone] = useState(null);
   const [activeTerminalNodes, setActiveTerminalNodes] = useState([]);
   const [focusedTerminalNodeId, setFocusedTerminalNodeId] = useState(null);
   const [terminalOrder, setTerminalOrder] = useState([]);
@@ -108,6 +109,16 @@ export function App() {
       }
     }
   }, [project.nodes, selectedNode]);
+
+  // Keep selectedZone synchronized with the latest zone object in project.zones
+  useEffect(() => {
+    if (selectedZone) {
+      const latestZone = project.zones?.find((z) => z.id === selectedZone.id);
+      if (latestZone && latestZone !== selectedZone) {
+        setSelectedZone(latestZone);
+      }
+    }
+  }, [project.zones, selectedZone]);
 
   // Keep activeTerminalNodes synchronized with the latest node objects in project.nodes
   useEffect(() => {
@@ -623,12 +634,91 @@ export function App() {
 
         commitProjectUpdate(updatedProject, true);
         setSelectedNode(newNode);
+        setSelectedZone(null);
       } catch (err) {
         console.error("[NETLAB-APP-DEBUG] Failed to add node from template:", err);
         showError(err.message || `Failed to add device ${tmpl.name}.`);
       }
     },
     [commitProjectUpdate, showError],
+  );
+
+  const handleSelectNode = useCallback((node) => {
+    setSelectedNode(node);
+    if (node) setSelectedZone(null);
+  }, []);
+
+  const handleSelectZone = useCallback((zone) => {
+    setSelectedZone(zone);
+    if (zone) setSelectedNode(null);
+  }, []);
+
+  const handleAddZone = useCallback(
+    (newZone) => {
+      const proj = projectRef.current;
+      const currentZones = proj.zones || [];
+      const updatedZones = [...currentZones, newZone];
+      const updatedProj = { ...proj, zones: updatedZones };
+      setSelectedZone(newZone);
+      setSelectedNode(null);
+      commitProjectUpdate(updatedProj, true);
+    },
+    [commitProjectUpdate],
+  );
+
+  const handleUpdateZone = useCallback(
+    (updatedZone) => {
+      const proj = projectRef.current;
+      const currentZones = proj.zones || [];
+      const updatedZones = currentZones.map((z) => (z.id === updatedZone.id ? updatedZone : z));
+      const updatedProj = { ...proj, zones: updatedZones };
+      setSelectedZone(updatedZone);
+      commitProjectUpdate(updatedProj, false);
+    },
+    [commitProjectUpdate],
+  );
+
+  const handleDeleteZone = useCallback(
+    (zoneId) => {
+      const proj = projectRef.current;
+      const currentZones = proj.zones || [];
+      const updatedZones = currentZones.filter((z) => z.id !== zoneId);
+      const updatedProj = { ...proj, zones: updatedZones };
+      setSelectedZone(null);
+      commitProjectUpdate(updatedProj, true);
+    },
+    [commitProjectUpdate],
+  );
+
+  const handleReorderZone = useCallback(
+    (zoneId, direction) => {
+      const proj = projectRef.current;
+      const currentZones = [...(proj.zones || [])];
+      const idx = currentZones.findIndex((z) => z.id === zoneId);
+      if (idx === -1) return;
+
+      const targetZone = currentZones[idx];
+      currentZones.splice(idx, 1);
+
+      if (direction === "front") {
+        currentZones.push(targetZone);
+      } else if (direction === "back") {
+        currentZones.unshift(targetZone);
+      } else if (direction === "up") {
+        const newIdx = Math.min(currentZones.length, idx + 1);
+        currentZones.splice(newIdx, 0, targetZone);
+      } else if (direction === "down") {
+        const newIdx = Math.max(0, idx - 1);
+        currentZones.splice(newIdx, 0, targetZone);
+      }
+
+      const updatedZones = currentZones.map((z, i) => ({ ...z, zIndex: i }));
+      const updatedProj = { ...proj, zones: updatedZones };
+      const freshSelected = updatedZones.find((z) => z.id === zoneId) || null;
+      setSelectedZone(freshSelected);
+      commitProjectUpdate(updatedProj, true);
+    },
+    [commitProjectUpdate],
   );
 
   const handleAddWire = useCallback(
@@ -743,10 +833,6 @@ export function App() {
     [commitProjectUpdate],
   );
 
-  const handleSelectNode = useCallback((node) => {
-    setSelectedNode(node);
-  }, []);
-
   return (
     <div className="app-container">
       <Toolbar
@@ -785,11 +871,17 @@ export function App() {
         <Canvas
           nodes={project.nodes || []}
           wires={project.wires || []}
+          zones={project.zones || []}
           wireStats={wireStats}
           templates={templates}
           activeTool={activeTool}
           selectedNode={selectedNode}
+          selectedZone={selectedZone}
           onSelectNode={handleSelectNode}
+          onSelectZone={handleSelectZone}
+          onAddZone={handleAddZone}
+          onUpdateZone={handleUpdateZone}
+          onDeleteZone={handleDeleteZone}
           onOpenTerminal={handleOpenTerminal}
           onAddWire={handleAddWire}
           onDeleteWire={handleDeleteWire}
@@ -802,7 +894,11 @@ export function App() {
 
         <Sidebar
           selectedNode={selectedNode}
-          onClose={() => setSelectedNode(null)}
+          selectedZone={selectedZone}
+          onClose={() => {
+            setSelectedNode(null);
+            setSelectedZone(null);
+          }}
           templates={templates}
           nodes={project.nodes || []}
           wires={project.wires || []}
@@ -815,6 +911,9 @@ export function App() {
           onResetNode={handleResetNode}
           onStopNode={handleStopNode}
           onRecreateNodeDisk={handleRecreateNodeDisk}
+          onUpdateZone={handleUpdateZone}
+          onDeleteZone={handleDeleteZone}
+          onReorderZone={handleReorderZone}
         />
 
         <AddDeviceModal

@@ -520,7 +520,22 @@ const openAPISpecJSON = `{
           "name": { "type": "string" },
           "simulationStatus": { "type": "string", "enum": ["stopped", "running", "stopping"] },
           "nodes": { "type": "array", "items": { "$ref": "#/components/schemas/Node" } },
-          "wires": { "type": "array", "items": { "$ref": "#/components/schemas/Wire" } }
+          "wires": { "type": "array", "items": { "$ref": "#/components/schemas/Wire" } },
+          "zones": { "type": "array", "items": { "$ref": "#/components/schemas/Zone" } }
+        }
+      },
+      "Zone": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "title": { "type": "string" },
+          "x": { "type": "number" },
+          "y": { "type": "number" },
+          "width": { "type": "number" },
+          "height": { "type": "number" },
+          "color": { "type": "string" },
+          "opacity": { "type": "number" },
+          "zIndex": { "type": "integer" }
         }
       },
       "Node": {

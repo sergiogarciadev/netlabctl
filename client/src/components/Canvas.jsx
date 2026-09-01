@@ -19,11 +19,17 @@ const svgCache = new Map();
 export function Canvas({
   nodes,
   wires,
+  zones = [],
   wireStats = [],
   templates,
   activeTool,
   selectedNode = null,
+  selectedZone = null,
   onSelectNode,
+  onSelectZone,
+  onAddZone,
+  onUpdateZone,
+  onDeleteZone,
   onOpenTerminal,
   onAddWire,
   onDeleteWire,
@@ -66,6 +72,27 @@ export function Canvas({
   const onDeleteWireRef = useRef(onDeleteWire);
   const onDeleteNodeRef = useRef(onDeleteNode);
   const onUpdateNodeRef = useRef(onUpdateNode);
+  const zonesRef = useRef(zones);
+  const onSelectZoneRef = useRef(onSelectZone);
+  const onAddZoneRef = useRef(onAddZone);
+  const onUpdateZoneRef = useRef(onUpdateZone);
+  const onDeleteZoneRef = useRef(onDeleteZone);
+
+  useEffect(() => {
+    zonesRef.current = zones;
+  }, [zones]);
+  useEffect(() => {
+    onSelectZoneRef.current = onSelectZone;
+  }, [onSelectZone]);
+  useEffect(() => {
+    onAddZoneRef.current = onAddZone;
+  }, [onAddZone]);
+  useEffect(() => {
+    onUpdateZoneRef.current = onUpdateZone;
+  }, [onUpdateZone]);
+  useEffect(() => {
+    onDeleteZoneRef.current = onDeleteZone;
+  }, [onDeleteZone]);
 
   useEffect(() => {
     activeToolRef.current = activeTool;
@@ -889,12 +916,39 @@ export function Canvas({
         return;
       }
 
-      // SELECT TOOL MODE ONLY
+      // ZONE TOOL MODE (DRAW NEW RECTANGLE ZONE ON CANVAS CLICK)
+      if (activeToolRef.current === "zone") {
+        if (!target?.isNodeGroup) {
+          const count = (zonesRef.current || []).length;
+          const newZone = {
+            id: `zone-${Date.now()}`,
+            title: `Zone ${count + 1}`,
+            x: Math.round(pointer.x - 120),
+            y: Math.round(pointer.y - 80),
+            width: 240,
+            height: 160,
+            color: "#3b82f6",
+            opacity: 0.15,
+            zIndex: count,
+          };
+          if (onAddZoneRef.current) {
+            onAddZoneRef.current(newZone);
+          }
+          return;
+        }
+      }
+
+      // SELECT TOOL MODE
       if (activeToolRef.current === "select") {
         if (target?.isNodeGroup) {
-          onSelectNodeRef.current(target.nodeData);
+          if (onSelectNodeRef.current) onSelectNodeRef.current(target.nodeData);
+          if (onSelectZoneRef.current) onSelectZoneRef.current(null);
+        } else if (target?.isZoneGroup) {
+          if (onSelectZoneRef.current) onSelectZoneRef.current(target.zoneData);
+          if (onSelectNodeRef.current) onSelectNodeRef.current(null);
         } else if (!target) {
-          onSelectNodeRef.current(null);
+          if (onSelectNodeRef.current) onSelectNodeRef.current(null);
+          if (onSelectZoneRef.current) onSelectZoneRef.current(null);
         }
       }
     });
@@ -991,7 +1045,9 @@ export function Canvas({
     [wires],
   );
 
-  // Sync Nodes and Wires on Canvas - Preserves existing Zoom & Pan ViewportTransform!
+  const zonesKey = useMemo(() => JSON.stringify(zones || []), [zones]);
+
+  // Sync Nodes, Wires, and Zones on Canvas - Preserves existing Zoom & Pan ViewportTransform!
   useEffect(() => {
     const canvas = fabricCanvasRef.current;
     if (!canvas || canvas.isDisposed) return;
@@ -1023,6 +1079,42 @@ export function Canvas({
         canvas.setViewportTransform(viewportTransformRef.current);
       }
 
+      // 1. Render Background Zones (Sorted by zIndex ascending)
+      const sortedZones = [...zones].sort((a, b) => (a.zIndex || 0) - (b.zIndex || 0));
+      for (const zone of sortedZones) {
+        const zoneGroup = createFabricZoneGroup(zone, activeToolRef.current);
+
+        zoneGroup.on("modified", () => {
+          const finalX = Math.round(zoneGroup.left);
+          const finalY = Math.round(zoneGroup.top);
+          const finalWidth = Math.round((zone.width || 240) * (zoneGroup.scaleX || 1));
+          const finalHeight = Math.round((zone.height || 160) * (zoneGroup.scaleY || 1));
+
+          zoneGroup.set({
+            scaleX: 1,
+            scaleY: 1,
+            width: Math.max(60, finalWidth),
+            height: Math.max(40, finalHeight),
+          });
+
+          setTimeout(() => {
+            if (onUpdateZoneRef.current) {
+              onUpdateZoneRef.current({
+                ...zone,
+                x: finalX,
+                y: finalY,
+                width: Math.max(60, finalWidth),
+                height: Math.max(40, finalHeight),
+              });
+            }
+          }, 0);
+        });
+
+        canvas.add(zoneGroup);
+        canvas.sendObjectToBack(zoneGroup);
+      }
+
+      // 2. Render Devices & Wires
       const createdGroups = await Promise.all(
         nodes.map(async (node) => {
           const tmpl = templates.find((t) => t.id === node.templateId);
@@ -1100,7 +1192,7 @@ export function Canvas({
     return () => {
       isCancelled = true;
     };
-  }, [nodesKey, wiresKey, templates]);
+  }, [nodesKey, wiresKey, zonesKey, templates]);
 
   // Lightweight Tool Switching — Toggles selectable/cursor properties without clearing the canvas!
   useEffect(() => {
@@ -1114,6 +1206,13 @@ export function Canvas({
     for (const group of allNodeGroups) {
       group.selectable = activeTool === "select";
     }
+
+    const allZoneGroups = canvas.getObjects().filter((obj) => obj.isZoneGroup);
+    for (const group of allZoneGroups) {
+      group.selectable = activeTool === "select" || activeTool === "zone";
+      group.hasControls = activeTool === "select" || activeTool === "zone";
+    }
+
     canvas.requestRenderAll();
   }, [activeTool]);
 
@@ -2186,4 +2285,55 @@ function getPortAbsPositionFromNodeData(node, portId, templates) {
     x: (node.x || 0) + relX,
     y: (node.y || 0) + relY,
   };
+}
+
+function createFabricZoneGroup(zone, activeTool) {
+  const color = zone.color || "#3b82f6";
+  const opacity = zone.opacity ?? 0.15;
+  const width = Math.max(60, zone.width || 240);
+  const height = Math.max(40, zone.height || 160);
+
+  const rect = new Rect({
+    width,
+    height,
+    fill: color,
+    opacity,
+    stroke: color,
+    strokeWidth: 2,
+    strokeDashArray: [6, 4],
+    rx: 8,
+    ry: 8,
+    originX: "left",
+    originY: "top",
+    left: 0,
+    top: 0,
+  });
+
+  const labelText = new FabricText(zone.title || "Zone", {
+    fontSize: 13,
+    fontWeight: "bold",
+    fontFamily: "var(--font-main, sans-serif)",
+    fill: color,
+    originX: "left",
+    originY: "top",
+    left: 12,
+    top: 8,
+  });
+
+  const group = new Group([rect, labelText], {
+    left: zone.x || 100,
+    top: zone.y || 100,
+    selectable: activeTool === "select" || activeTool === "zone",
+    hasBorders: true,
+    hasControls: activeTool === "select" || activeTool === "zone",
+    lockRotation: true,
+    subTargetCheck: false,
+    cornerColor: color,
+    cornerSize: 8,
+    transparentCorners: false,
+  });
+
+  group.isZoneGroup = true;
+  group.zoneData = zone;
+  return group;
 }

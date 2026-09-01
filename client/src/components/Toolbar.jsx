@@ -5,6 +5,7 @@ import {
   Download,
   Edit2,
   FolderPlus,
+  Layers,
   MousePointer,
   Network,
   Play,
@@ -179,6 +180,15 @@ export function Toolbar({
             title="Wire Mode (Connect Ports Only)"
           >
             <Cable size={14} /> Wire
+          </button>
+          <button
+            type="button"
+            className={`btn ${activeTool === "zone" ? "btn-primary" : ""}`}
+            style={{ padding: "4px 10px", fontSize: "0.8rem" }}
+            onClick={() => onSelectTool("zone")}
+            title="Zone Tool (Draw Background Zones)"
+          >
+            <Layers size={14} /> Zone
           </button>
         </div>
 
