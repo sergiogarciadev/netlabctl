@@ -1230,10 +1230,11 @@ export function Canvas({
         const zoneGroup = createFabricZoneGroup(zone, activeToolRef.current);
 
         zoneGroup.on("modified", () => {
+          const latestZone = (zonesRef.current || []).find((z) => z.id === zone.id) || zone;
           const finalX = Math.round(zoneGroup.left);
           const finalY = Math.round(zoneGroup.top);
-          const finalWidth = Math.round((zone.width || 240) * (zoneGroup.scaleX || 1));
-          const finalHeight = Math.round((zone.height || 160) * (zoneGroup.scaleY || 1));
+          const finalWidth = Math.round((latestZone.width || 240) * (zoneGroup.scaleX || 1));
+          const finalHeight = Math.round((latestZone.height || 160) * (zoneGroup.scaleY || 1));
 
           zoneGroup.set({
             scaleX: 1,
@@ -1245,7 +1246,7 @@ export function Canvas({
           setTimeout(() => {
             if (onUpdateZoneRef.current) {
               onUpdateZoneRef.current({
-                ...zone,
+                ...latestZone,
                 x: finalX,
                 y: finalY,
                 width: Math.max(60, finalWidth),
