@@ -59,6 +59,13 @@ export function Canvas({
     lastPosY: 0,
   });
 
+  const zoneDrawingStateRef = useRef({
+    isDrawing: false,
+    startX: 0,
+    startY: 0,
+    tempRect: null,
+  });
+
   const viewportTransformRef = useRef([1, 0, 0, 1, 0, 0]);
   const wirePolylineMapRef = useRef(new Map());
   const wirePointsCacheRef = useRef(new Map());
@@ -549,6 +556,24 @@ export function Canvas({
         return;
       }
 
+      if (zoneDrawingStateRef.current.isDrawing && zoneDrawingStateRef.current.tempRect) {
+        const { startX, startY, tempRect } = zoneDrawingStateRef.current;
+        const left = Math.min(startX, pointer.x);
+        const top = Math.min(startY, pointer.y);
+        const width = Math.abs(pointer.x - startX);
+        const height = Math.abs(pointer.y - startY);
+
+        tempRect.set({
+          left,
+          top,
+          width: Math.max(1, width),
+          height: Math.max(1, height),
+        });
+        canvas.bringObjectToFront(tempRect);
+        canvas.requestRenderAll();
+        return;
+      }
+
       const target = opt.target;
       const subTarget = opt.subTarget;
 
@@ -916,35 +941,50 @@ export function Canvas({
         return;
       }
 
-      // ZONE TOOL MODE (DRAW NEW RECTANGLE ZONE ON CANVAS CLICK)
+      // ZONE TOOL MODE (CLICK & DRAG TO DRAW RECTANGLE ZONE)
       if (activeToolRef.current === "zone") {
         if (!target?.isNodeGroup) {
-          const count = (zonesRef.current || []).length;
-          const newZone = {
-            id: `zone-${Date.now()}`,
-            title: `Zone ${count + 1}`,
-            x: Math.round(pointer.x - 120),
-            y: Math.round(pointer.y - 80),
-            width: 240,
-            height: 160,
-            color: "#3b82f6",
-            opacity: 0.15,
-            zIndex: count,
+          opt.e.preventDefault();
+          opt.e.stopPropagation();
+
+          const tempRect = new Rect({
+            left: pointer.x,
+            top: pointer.y,
+            width: 1,
+            height: 1,
+            fill: "#3b82f6",
+            opacity: 0.2,
+            stroke: "#3b82f6",
+            strokeWidth: 2,
+            strokeDashArray: [6, 4],
+            rx: 6,
+            ry: 6,
+            selectable: false,
+            evented: false,
+          });
+
+          zoneDrawingStateRef.current = {
+            isDrawing: true,
+            startX: pointer.x,
+            startY: pointer.y,
+            tempRect,
           };
-          if (onAddZoneRef.current) {
-            onAddZoneRef.current(newZone);
-          }
+
+          canvas.add(tempRect);
+          canvas.bringObjectToFront(tempRect);
+          canvas.requestRenderAll();
           return;
         }
       }
 
       // SELECT TOOL MODE
       if (activeToolRef.current === "select") {
+        const hitZone = getZoneFromTarget(target);
         if (target?.isNodeGroup) {
           if (onSelectNodeRef.current) onSelectNodeRef.current(target.nodeData);
           if (onSelectZoneRef.current) onSelectZoneRef.current(null);
-        } else if (target?.isZoneGroup) {
-          if (onSelectZoneRef.current) onSelectZoneRef.current(target.zoneData);
+        } else if (hitZone) {
+          if (onSelectZoneRef.current) onSelectZoneRef.current(hitZone);
           if (onSelectNodeRef.current) onSelectNodeRef.current(null);
         } else if (!target) {
           if (onSelectNodeRef.current) onSelectNodeRef.current(null);
@@ -969,6 +1009,56 @@ export function Canvas({
     });
 
     canvas.on("mouse:up", (opt) => {
+      if (zoneDrawingStateRef.current.isDrawing) {
+        const { startX, startY, tempRect } = zoneDrawingStateRef.current;
+        const pointer = canvas.getScenePoint(opt.e);
+
+        if (tempRect) {
+          canvas.remove(tempRect);
+        }
+
+        let left = Math.min(startX, pointer.x);
+        let top = Math.min(startY, pointer.y);
+        let width = Math.abs(pointer.x - startX);
+        let height = Math.abs(pointer.y - startY);
+
+        if (width < 20 && height < 20) {
+          left = Math.round(pointer.x - 120);
+          top = Math.round(pointer.y - 80);
+          width = 240;
+          height = 160;
+        }
+
+        zoneDrawingStateRef.current = {
+          isDrawing: false,
+          startX: 0,
+          startY: 0,
+          tempRect: null,
+        };
+
+        const count = (zonesRef.current || []).length;
+        const newZone = {
+          id: `zone-${Date.now()}`,
+          title: `Zone ${count + 1}`,
+          x: Math.round(left),
+          y: Math.round(top),
+          width: Math.max(60, Math.round(width)),
+          height: Math.max(40, Math.round(height)),
+          color: "#3b82f6",
+          opacity: 0.15,
+          zIndex: count,
+        };
+
+        if (onAddZoneRef.current) {
+          onAddZoneRef.current(newZone);
+        }
+        if (onSelectZoneRef.current) {
+          onSelectZoneRef.current(newZone);
+        }
+        canvas.requestRenderAll();
+        return;
+      }
+
       const target = opt.target || canvas.getActiveObject();
       if (target?.isNodeGroup && target.nodeData) {
         const finalLeft = Math.round(target.left);
@@ -981,6 +1071,37 @@ export function Canvas({
           }
         }
       }
+    });
+
+    canvas.on("selection:created", (opt) => {
+      const selected = opt.selected?.[0] || canvas.getActiveObject();
+      const zoneData = getZoneFromTarget(selected);
+      const nodeData = selected?.isNodeGroup ? selected.nodeData : null;
+      if (zoneData) {
+        if (onSelectZoneRef.current) onSelectZoneRef.current(zoneData);
+        if (onSelectNodeRef.current) onSelectNodeRef.current(null);
+      } else if (nodeData) {
+        if (onSelectNodeRef.current) onSelectNodeRef.current(nodeData);
+        if (onSelectZoneRef.current) onSelectZoneRef.current(null);
+      }
+    });
+
+    canvas.on("selection:updated", (opt) => {
+      const selected = opt.selected?.[0] || canvas.getActiveObject();
+      const zoneData = getZoneFromTarget(selected);
+      const nodeData = selected?.isNodeGroup ? selected.nodeData : null;
+      if (zoneData) {
+        if (onSelectZoneRef.current) onSelectZoneRef.current(zoneData);
+        if (onSelectNodeRef.current) onSelectNodeRef.current(null);
+      } else if (nodeData) {
+        if (onSelectNodeRef.current) onSelectNodeRef.current(nodeData);
+        if (onSelectZoneRef.current) onSelectZoneRef.current(null);
+      }
+    });
+
+    canvas.on("selection:cleared", () => {
+      if (onSelectNodeRef.current) onSelectNodeRef.current(null);
+      if (onSelectZoneRef.current) onSelectZoneRef.current(null);
     });
 
     canvas.on("mouse:dblclick", (opt) => {
@@ -2308,6 +2429,8 @@ function createFabricZoneGroup(zone, activeTool) {
     left: 0,
     top: 0,
   });
+  rect.isZoneGroup = true;
+  rect.zoneData = zone;
 
   const labelText = new FabricText(zone.title || "Zone", {
     fontSize: 13,
@@ -2319,6 +2442,8 @@ function createFabricZoneGroup(zone, activeTool) {
     left: 12,
     top: 8,
   });
+  labelText.isZoneGroup = true;
+  labelText.zoneData = zone;
 
   const group = new Group([rect, labelText], {
     left: zone.x || 100,
@@ -2336,4 +2461,11 @@ function createFabricZoneGroup(zone, activeTool) {
   group.isZoneGroup = true;
   group.zoneData = zone;
   return group;
+}
+
+function getZoneFromTarget(target) {
+  if (!target) return null;
+  if (target.isZoneGroup && target.zoneData) return target.zoneData;
+  if (target.group?.isZoneGroup && target.group.zoneData) return target.group.zoneData;
+  return null;
 }
