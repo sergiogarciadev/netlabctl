@@ -535,7 +535,10 @@ const openAPISpecJSON = `{
           "height": { "type": "number" },
           "color": { "type": "string" },
           "opacity": { "type": "number" },
-          "zIndex": { "type": "integer" }
+          "zIndex": { "type": "integer" },
+          "titleAlign": { "type": "string", "enum": ["left", "center", "right"] },
+          "titleVAlign": { "type": "string", "enum": ["top", "middle", "bottom"] },
+          "fontSize": { "type": "integer" }
         }
       },
       "Node": {

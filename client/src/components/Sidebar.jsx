@@ -1,6 +1,9 @@
 import {
   Activity,
   AlertTriangle,
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
   ArrowDown,
   ArrowUp,
   Check,
@@ -20,6 +23,7 @@ import {
   Square,
   Terminal as TerminalIcon,
   Trash2,
+  Type,
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -166,6 +170,113 @@ export function Sidebar({
                 fontSize: "0.85rem",
                 fontWeight: 600,
               }}
+            />
+          </div>
+
+          {/* Title Position & Typography */}
+          <div>
+            <label
+              style={{
+                fontSize: "0.8rem",
+                fontWeight: 600,
+                color: "var(--text-muted)",
+                display: "block",
+                marginBottom: "6px",
+              }}
+            >
+              Title Position:
+            </label>
+            {/* Horizontal Position */}
+            <div style={{ display: "flex", gap: "6px", marginBottom: "6px" }}>
+              {[
+                { id: "left", label: "Left", icon: AlignLeft },
+                { id: "center", label: "Center", icon: AlignCenter },
+                { id: "right", label: "Right", icon: AlignRight },
+              ].map((item) => {
+                const Icon = item.icon;
+                const active = (selectedZone.titleAlign || "left") === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className="btn"
+                    onClick={() => onUpdateZone?.({ ...selectedZone, titleAlign: item.id })}
+                    style={{
+                      flex: 1,
+                      padding: "5px",
+                      fontSize: "0.75rem",
+                      justifyContent: "center",
+                      background: active ? "rgba(59, 130, 246, 0.2)" : undefined,
+                      borderColor: active ? "#3b82f6" : undefined,
+                      color: active ? "#3b82f6" : undefined,
+                    }}
+                  >
+                    <Icon size={13} /> {item.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Vertical Position */}
+            <div style={{ display: "flex", gap: "6px" }}>
+              {[
+                { id: "top", label: "Top" },
+                { id: "middle", label: "Middle" },
+                { id: "bottom", label: "Bottom" },
+              ].map((item) => {
+                const active = (selectedZone.titleVAlign || "top") === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className="btn"
+                    onClick={() => onUpdateZone?.({ ...selectedZone, titleVAlign: item.id })}
+                    style={{
+                      flex: 1,
+                      padding: "5px",
+                      fontSize: "0.75rem",
+                      justifyContent: "center",
+                      background: active ? "rgba(59, 130, 246, 0.2)" : undefined,
+                      borderColor: active ? "#3b82f6" : undefined,
+                      color: active ? "#3b82f6" : undefined,
+                    }}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Font Size */}
+          <div>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                marginBottom: "6px",
+              }}
+            >
+              <label style={{ fontSize: "0.8rem", fontWeight: 600, color: "var(--text-muted)" }}>
+                Title Font Size:
+              </label>
+              <span
+                style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--accent-primary)" }}
+              >
+                {selectedZone.fontSize || 13}px
+              </span>
+            </div>
+            <input
+              type="range"
+              min="10"
+              max="32"
+              step="1"
+              value={selectedZone.fontSize || 13}
+              onChange={(e) =>
+                onUpdateZone?.({ ...selectedZone, fontSize: parseInt(e.target.value, 10) })
+              }
+              style={{ width: "100%", cursor: "pointer" }}
             />
           </div>
 

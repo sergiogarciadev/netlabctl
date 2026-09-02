@@ -2450,6 +2450,10 @@ function createFabricZoneGroup(zone, activeTool) {
   const width = Math.max(60, zone.width || 240);
   const height = Math.max(40, zone.height || 160);
 
+  const titleAlign = zone.titleAlign || "left";
+  const titleVAlign = zone.titleVAlign || "top";
+  const fontSize = zone.fontSize || 13;
+
   const rect = new Rect({
     width,
     height,
@@ -2468,15 +2472,36 @@ function createFabricZoneGroup(zone, activeTool) {
   rect.isZoneGroup = true;
   rect.zoneData = zone;
 
+  let labelLeft = 12;
+  let originX = "left";
+  if (titleAlign === "center") {
+    labelLeft = width / 2;
+    originX = "center";
+  } else if (titleAlign === "right") {
+    labelLeft = width - 12;
+    originX = "right";
+  }
+
+  let labelTop = 8;
+  let originY = "top";
+  if (titleVAlign === "middle") {
+    labelTop = height / 2;
+    originY = "center";
+  } else if (titleVAlign === "bottom") {
+    labelTop = height - 8;
+    originY = "bottom";
+  }
+
   const labelText = new FabricText(zone.title || "Zone", {
-    fontSize: 13,
+    fontSize,
     fontWeight: "bold",
     fontFamily: "var(--font-main, sans-serif)",
     fill: color,
-    originX: "left",
-    originY: "top",
-    left: 12,
-    top: 8,
+    originX,
+    originY,
+    left: labelLeft,
+    top: labelTop,
+    textAlign: titleAlign,
   });
   labelText.isZoneGroup = true;
   labelText.zoneData = zone;
