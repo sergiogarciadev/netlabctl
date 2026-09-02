@@ -101,6 +101,17 @@ export function Canvas({
     onDeleteZoneRef.current = onDeleteZone;
   }, [onDeleteZone]);
 
+  const isRenderingRef = useRef(false);
+  const selectedZoneRef = useRef(selectedZone);
+  const selectedNodeRef = useRef(selectedNode);
+
+  useEffect(() => {
+    selectedZoneRef.current = selectedZone;
+  }, [selectedZone]);
+  useEffect(() => {
+    selectedNodeRef.current = selectedNode;
+  }, [selectedNode]);
+
   useEffect(() => {
     activeToolRef.current = activeTool;
   }, [activeTool]);
@@ -1100,6 +1111,7 @@ export function Canvas({
     });
 
     canvas.on("selection:cleared", () => {
+      if (isRenderingRef.current) return;
       if (onSelectNodeRef.current) onSelectNodeRef.current(null);
       if (onSelectZoneRef.current) onSelectZoneRef.current(null);
     });
@@ -1193,6 +1205,7 @@ export function Canvas({
 
       if (isCancelled || canvas.isDisposed || !canvas.getContext()) return;
 
+      isRenderingRef.current = true;
       canvas.clear();
       canvas.backgroundColor = "#090d16";
 
@@ -1304,8 +1317,20 @@ export function Canvas({
         wirePolylineMapRef,
       );
       if (!isCancelled && !canvas.isDisposed) {
+        if (selectedZoneRef.current) {
+          const selObj = canvas
+            .getObjects()
+            .find((obj) => obj.isZoneGroup && obj.zoneData?.id === selectedZoneRef.current.id);
+          if (selObj) canvas.setActiveObject(selObj);
+        } else if (selectedNodeRef.current) {
+          const selObj = canvas
+            .getObjects()
+            .find((obj) => obj.isNodeGroup && obj.nodeData?.id === selectedNodeRef.current.id);
+          if (selObj) canvas.setActiveObject(selObj);
+        }
         canvas.requestRenderAll();
       }
+      isRenderingRef.current = false;
     };
 
     renderAll();
