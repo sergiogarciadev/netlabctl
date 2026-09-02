@@ -990,16 +990,18 @@ export function Canvas({
 
       // SELECT TOOL MODE
       if (activeToolRef.current === "select") {
-        const hitZone = getZoneFromTarget(target);
         if (target?.isNodeGroup) {
           if (onSelectNodeRef.current) onSelectNodeRef.current(target.nodeData);
           if (onSelectZoneRef.current) onSelectZoneRef.current(null);
-        } else if (hitZone) {
-          if (onSelectZoneRef.current) onSelectZoneRef.current(hitZone);
-          if (onSelectNodeRef.current) onSelectNodeRef.current(null);
-        } else if (!target) {
-          if (onSelectNodeRef.current) onSelectNodeRef.current(null);
-          if (onSelectZoneRef.current) onSelectZoneRef.current(null);
+        } else {
+          const hitZone = getZoneFromTarget(target) || findZoneAtPoint(pointer, zonesRef.current);
+          if (hitZone) {
+            if (onSelectZoneRef.current) onSelectZoneRef.current(hitZone);
+            if (onSelectNodeRef.current) onSelectNodeRef.current(null);
+          } else {
+            if (onSelectNodeRef.current) onSelectNodeRef.current(null);
+            if (onSelectZoneRef.current) onSelectZoneRef.current(null);
+          }
         }
       }
     });
@@ -2493,4 +2495,22 @@ function getZoneFromTarget(target) {
   if (target.isZoneGroup && target.zoneData) return target.zoneData;
   if (target.group?.isZoneGroup && target.group.zoneData) return target.group.zoneData;
   return null;
+}
+
+function findZoneAtPoint(pointer, zones) {
+  if (!zones || zones.length === 0 || !pointer) return null;
+  const px = pointer.x;
+  const py = pointer.y;
+
+  const matching = zones.filter((z) => {
+    const left = z.x || 0;
+    const top = z.y || 0;
+    const right = left + (z.width || 240);
+    const bottom = top + (z.height || 160);
+    return px >= left && px <= right && py >= top && py <= bottom;
+  });
+
+  if (matching.length === 0) return null;
+  matching.sort((a, b) => (b.zIndex || 0) - (a.zIndex || 0));
+  return matching[0];
 }

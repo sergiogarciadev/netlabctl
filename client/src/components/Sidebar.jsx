@@ -202,7 +202,7 @@ export function Sidebar({
     setActiveTzspPortId(null);
   };
 
-  if (selectedZone && !selectedNode) {
+  if (selectedZone) {
     const presetColors = [
       { name: "Blue", hex: "#3b82f6" },
       { name: "Green", hex: "#10b981" },
