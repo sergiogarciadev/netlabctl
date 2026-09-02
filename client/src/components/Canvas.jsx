@@ -1231,10 +1231,10 @@ export function Canvas({
 
         zoneGroup.on("modified", () => {
           const latestZone = (zonesRef.current || []).find((z) => z.id === zone.id) || zone;
-          const finalX = Math.round(zoneGroup.left);
-          const finalY = Math.round(zoneGroup.top);
           const finalWidth = Math.round((latestZone.width || 240) * (zoneGroup.scaleX || 1));
           const finalHeight = Math.round((latestZone.height || 160) * (zoneGroup.scaleY || 1));
+          const finalX = Math.round(zoneGroup.left - finalWidth / 2);
+          const finalY = Math.round(zoneGroup.top - finalHeight / 2);
 
           zoneGroup.set({
             scaleX: 1,
@@ -2465,31 +2465,31 @@ function createFabricZoneGroup(zone, activeTool) {
     strokeDashArray: [6, 4],
     rx: 8,
     ry: 8,
-    originX: "left",
-    originY: "top",
+    originX: "center",
+    originY: "center",
     left: 0,
     top: 0,
   });
   rect.isZoneGroup = true;
   rect.zoneData = zone;
 
-  let labelLeft = 12;
+  let labelLeft = -width / 2 + 12;
   let originX = "left";
   if (titleAlign === "center") {
-    labelLeft = width / 2;
+    labelLeft = 0;
     originX = "center";
   } else if (titleAlign === "right") {
-    labelLeft = width - 12;
+    labelLeft = width / 2 - 12;
     originX = "right";
   }
 
-  let labelTop = 8;
+  let labelTop = -height / 2 + 8;
   let originY = "top";
   if (titleVAlign === "middle") {
-    labelTop = height / 2;
+    labelTop = 0;
     originY = "center";
   } else if (titleVAlign === "bottom") {
-    labelTop = height - 8;
+    labelTop = height / 2 - 8;
     originY = "bottom";
   }
 
@@ -2508,10 +2508,10 @@ function createFabricZoneGroup(zone, activeTool) {
   labelText.zoneData = zone;
 
   const group = new Group([rect, labelText], {
-    left: zone.x || 100,
-    top: zone.y || 100,
-    originX: "left",
-    originY: "top",
+    left: (zone.x || 100) + width / 2,
+    top: (zone.y || 100) + height / 2,
+    originX: "center",
+    originY: "center",
     selectable: activeTool === "select" || activeTool === "zone",
     hasBorders: true,
     hasControls: activeTool === "select" || activeTool === "zone",
