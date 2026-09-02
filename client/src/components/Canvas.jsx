@@ -1230,11 +1230,10 @@ export function Canvas({
         const zoneGroup = createFabricZoneGroup(zone, activeToolRef.current);
 
         zoneGroup.on("modified", () => {
-          const latestZone = (zonesRef.current || []).find((z) => z.id === zone.id) || zone;
-          const finalWidth = Math.round((latestZone.width || 240) * (zoneGroup.scaleX || 1));
-          const finalHeight = Math.round((latestZone.height || 160) * (zoneGroup.scaleY || 1));
-          const finalX = Math.round(zoneGroup.left - finalWidth / 2);
-          const finalY = Math.round(zoneGroup.top - finalHeight / 2);
+          const finalX = Math.round(zoneGroup.left);
+          const finalY = Math.round(zoneGroup.top);
+          const finalWidth = Math.round((zone.width || 240) * (zoneGroup.scaleX || 1));
+          const finalHeight = Math.round((zone.height || 160) * (zoneGroup.scaleY || 1));
 
           zoneGroup.set({
             scaleX: 1,
@@ -1246,7 +1245,7 @@ export function Canvas({
           setTimeout(() => {
             if (onUpdateZoneRef.current) {
               onUpdateZoneRef.current({
-                ...latestZone,
+                ...zone,
                 x: finalX,
                 y: finalY,
                 width: Math.max(60, finalWidth),
@@ -2451,10 +2450,6 @@ function createFabricZoneGroup(zone, activeTool) {
   const width = Math.max(60, zone.width || 240);
   const height = Math.max(40, zone.height || 160);
 
-  const titleAlign = zone.titleAlign || "left";
-  const titleVAlign = zone.titleVAlign || "top";
-  const fontSize = zone.fontSize || 13;
-
   const rect = new Rect({
     width,
     height,
@@ -2465,53 +2460,30 @@ function createFabricZoneGroup(zone, activeTool) {
     strokeDashArray: [6, 4],
     rx: 8,
     ry: 8,
-    originX: "center",
-    originY: "center",
+    originX: "left",
+    originY: "top",
     left: 0,
     top: 0,
   });
   rect.isZoneGroup = true;
   rect.zoneData = zone;
 
-  let labelLeft = -width / 2 + 12;
-  let originX = "left";
-  if (titleAlign === "center") {
-    labelLeft = 0;
-    originX = "center";
-  } else if (titleAlign === "right") {
-    labelLeft = width / 2 - 12;
-    originX = "right";
-  }
-
-  let labelTop = -height / 2 + 8;
-  let originY = "top";
-  if (titleVAlign === "middle") {
-    labelTop = 0;
-    originY = "center";
-  } else if (titleVAlign === "bottom") {
-    labelTop = height / 2 - 8;
-    originY = "bottom";
-  }
-
   const labelText = new FabricText(zone.title || "Zone", {
-    fontSize,
+    fontSize: 13,
     fontWeight: "bold",
     fontFamily: "var(--font-main, sans-serif)",
     fill: color,
-    originX,
-    originY,
-    left: labelLeft,
-    top: labelTop,
-    textAlign: titleAlign,
+    originX: "left",
+    originY: "top",
+    left: 12,
+    top: 8,
   });
   labelText.isZoneGroup = true;
   labelText.zoneData = zone;
 
   const group = new Group([rect, labelText], {
-    left: (zone.x || 100) + width / 2,
-    top: (zone.y || 100) + height / 2,
-    originX: "center",
-    originY: "center",
+    left: zone.x || 100,
+    top: zone.y || 100,
     selectable: activeTool === "select" || activeTool === "zone",
     hasBorders: true,
     hasControls: activeTool === "select" || activeTool === "zone",

@@ -54,18 +54,15 @@ type Wire struct {
 
 // Zone represents a background decorative/logical grouping rectangle on the simulation canvas.
 type Zone struct {
-	ID          string  `json:"id"`
-	Title       string  `json:"title"`
-	X           float64 `json:"x"`
-	Y           float64 `json:"y"`
-	Width       float64 `json:"width"`
-	Height      float64 `json:"height"`
-	Color       string  `json:"color"`                // e.g. "#3b82f6"
-	Opacity     float64 `json:"opacity"`              // e.g. 0.15
-	ZIndex      int     `json:"zIndex"`               // ordering between overlapping zones
-	TitleAlign  string  `json:"titleAlign,omitempty"` // "left", "center", "right"
-	TitleVAlign string  `json:"titleVAlign,omitempty"`// "top", "middle", "bottom"
-	FontSize    int     `json:"fontSize,omitempty"`   // font size in px (e.g. 13)
+	ID      string  `json:"id"`
+	Title   string  `json:"title"`
+	X       float64 `json:"x"`
+	Y       float64 `json:"y"`
+	Width   float64 `json:"width"`
+	Height  float64 `json:"height"`
+	Color   string  `json:"color"`   // e.g. "#3b82f6"
+	Opacity float64 `json:"opacity"` // e.g. 0.15
+	ZIndex  int     `json:"zIndex"`  // ordering between overlapping zones
 }
 
 // Topology represents a simulation project saved in topology.json.
