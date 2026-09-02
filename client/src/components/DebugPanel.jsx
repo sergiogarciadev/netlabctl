@@ -165,6 +165,33 @@ export function DebugPanel({ debugInfo }) {
           <span>{debugInfo.subTargetTag || "None"}</span>
         </div>
 
+        <div>
+          <span style={{ color: "#94a3b8" }}>Selected Zone:</span>{" "}
+          <span
+            style={{
+              color: debugInfo.selectedZone ? debugInfo.selectedZone.color || "#3b82f6" : "#64748b",
+              fontWeight: debugInfo.selectedZone ? "bold" : "normal",
+            }}
+          >
+            {debugInfo.selectedZone
+              ? `${debugInfo.selectedZone.title || "Zone"} (${debugInfo.selectedZone.id})`
+              : "None"}
+          </span>
+        </div>
+
+        <div>
+          <span style={{ color: "#94a3b8" }}>Hovered Zone:</span>{" "}
+          <span
+            style={{
+              color: debugInfo.hoveredZone ? debugInfo.hoveredZone.color || "#3b82f6" : "#64748b",
+            }}
+          >
+            {debugInfo.hoveredZone
+              ? `${debugInfo.hoveredZone.title || "Zone"} (${debugInfo.hoveredZone.id})`
+              : "None"}
+          </span>
+        </div>
+
         <div style={{ marginTop: "6px", paddingTop: "6px", borderTop: "1px stroke #1e293b" }}>
           <div
             style={{

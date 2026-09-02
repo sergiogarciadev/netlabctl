@@ -686,6 +686,9 @@ export function Canvas({
         const isWiring = wiringStateRef.current.active;
         const nearestPortId = nearestPort?.portId;
         const hoveredWireId = hoveredWire?.id;
+        const hoveredZone = getZoneFromTarget(target) || findZoneAtPoint(pointer, zonesRef.current);
+        const hoveredZoneId = hoveredZone?.id;
+        const selectedZoneId = selectedZoneRef.current?.id;
 
         if (
           !last ||
@@ -693,6 +696,8 @@ export function Canvas({
           last.subTargetTag !== subTargetTag ||
           last.nearestPortId !== nearestPortId ||
           last.hoveredWireId !== hoveredWireId ||
+          last.hoveredZoneId !== hoveredZoneId ||
+          last.selectedZoneId !== selectedZoneId ||
           last.isWiring !== isWiring
         ) {
           lastDebugStateRef.current = {
@@ -700,6 +705,8 @@ export function Canvas({
             subTargetTag,
             nearestPortId,
             hoveredWireId,
+            hoveredZoneId,
+            selectedZoneId,
             isWiring,
           };
 
@@ -731,6 +738,8 @@ export function Canvas({
             subTargetTag,
             nearestPort,
             hoveredWire,
+            hoveredZone,
+            selectedZone: selectedZoneRef.current,
             allDevicePorts,
             onTestPulseWire: handleTestPulseWire,
             isWiring,
