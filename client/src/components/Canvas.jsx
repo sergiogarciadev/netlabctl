@@ -2510,6 +2510,8 @@ function createFabricZoneGroup(zone, activeTool) {
   const group = new Group([rect, labelText], {
     left: zone.x || 100,
     top: zone.y || 100,
+    originX: "left",
+    originY: "top",
     selectable: activeTool === "select" || activeTool === "zone",
     hasBorders: true,
     hasControls: activeTool === "select" || activeTool === "zone",
